@@ -38,15 +38,7 @@ class LassoNet(nn.Module):
         self.skip = nn.Linear(dims[0], dims[-1], bias=False)
 
     def forward(self, inp):
-        current_layer = inp
-        result = self.skip(inp)
-        for theta in self.layers:
-            current_layer = theta(current_layer)
-            if theta is not self.layers[-1]:
-                if self.dropout is not None:
-                    current_layer = self.dropout(current_layer)
-                current_layer = F.relu(current_layer)
-        return result + current_layer
+        pass
 
     def prox(self, *, lambda_, lambda_bar=0, M=1):
         if self.groups is None:

@@ -26,7 +26,7 @@ from .model import LassoNet
 
 
 def abstractattr(f):
-    return property(abstractmethod(f))
+    pass
 
 
 @dataclass
@@ -227,16 +227,7 @@ class BaseLassoNet(BaseEstimator, metaclass=ABCMeta):
         will most likely not use any feature.
         If `dense_only` is True, will only train a dense model.
         """
-        lambda_seq = [] if dense_only else None
-        self.path_ = self.path(
-            X,
-            y,
-            X_val=X_val,
-            y_val=y_val,
-            return_state_dicts=False,
-            lambda_seq=lambda_seq,
-        )
-        return self
+        pass
 
     def _train(
         self,
@@ -289,30 +280,7 @@ class BaseLassoNet(BaseEstimator, metaclass=ABCMeta):
                 batch = indices[i * batch_size : (i + 1) * batch_size]
 
                 def closure():
-                    nonlocal loss
-                    optimizer.zero_grad()
-                    crit = self.criterion(model(X_train[batch]), y_train[batch])
-                    ans = (
-                        crit
-                        + self.gamma * model.l2_regularization()
-                        + self.gamma_skip * model.l2_regularization_skip()
-                    )
-                    if not torch.isfinite(ans):
-                        print(f"Loss is {ans}", file=sys.stderr)
-                        print("Did you normalize input?", file=sys.stderr)
-                        print("Loss::", crit.item())
-                        print(
-                            "l2_regularization:",
-                            model.l2_regularization(),
-                        )
-                        print(
-                            "l2_regularization_skip:",
-                            model.l2_regularization_skip(),
-                        )
-                        assert False
-                    ans.backward()
-                    loss += ans.item() * batch_size / n_train
-                    return ans
+                    pass
 
                 optimizer.step(closure)
                 model.prox(
@@ -524,13 +492,7 @@ class BaseLassoNet(BaseEstimator, metaclass=ABCMeta):
         -------
         List[HistoryItem]
         """
-        n = len(X)
-        shuffle = list(range(n))
-        random.shuffle(shuffle)
-        train_ind = shuffle[n // 2 : n]
-        return BaseLassoNet.path(
-            self, X[train_ind], y[train_ind], lambda_seq=lambda_seq
-        )
+        pass
 
     def stability_selection(self, X, y, n_models=20) -> Tuple[
         List[List[HistoryItem]],
@@ -562,26 +524,7 @@ class BaseLassoNet(BaseEstimator, metaclass=ABCMeta):
             Tensor of shape (n_steps, n_features) containing the selection probability
             of each feature at lambda value.
         """
-        WRONG_THRESHOLD = 1 / 2
-
-        path = self._stability_selection_path(X, y)
-        lambda_seq = [it.lambda_ for it in path]
-        paths = [
-            self._stability_selection_path(X, y, lambda_seq)
-            for _ in tqdm(range(n_models), desc="Stability selection")
-        ]
-        prob, expected_wrong = selection_probability(paths)
-        order = expected_wrong.indices
-        wrong = expected_wrong.values
-        # you cannot get more features wrong than the number of selected features
-        # wrong = torch.minimum(wrong, torch.arange(1, len(wrong) + 1))
-
-        if wrong[0] > WRONG_THRESHOLD:
-            oracle = 0
-        else:
-            oracle = int(torch.argmax(wrong[1:] / wrong[:-1])) + 1
-
-        return oracle, order, wrong, paths, prob
+        pass
 
     @staticmethod
     def _compute_feature_importances(path: List[HistoryItem]):
@@ -703,12 +646,7 @@ class LassoNetClassifier(
         return ans
 
     def predict_proba(self, X):
-        self.model.eval()
-        with torch.no_grad():
-            ans = torch.softmax(self.model(self._cast_input(X)), -1)
-        if isinstance(X, np.ndarray):
-            ans = ans.cpu().numpy()
-        return ans
+        pass
 
 
 class LassoNetCoxRegressor(
@@ -769,7 +707,7 @@ class LassoNetIntervalRegressor(BaseLassoNet):
             self.log_sigma = torch.nn.Parameter(torch.tensor(0.0))
 
         def forward(self, inp):
-            return super().forward(inp), torch.exp(self.log_sigma)
+            pass
 
     Fdist = torch.distributions.Normal(0, 1).cdf
 
@@ -933,8 +871,7 @@ class BaseLassoNetCV(BaseLassoNet, metaclass=ABCMeta):
         Note that if `lambda_` is not given, the trained model
         will most likely not use any feature.
         """
-        self.path(X, y, return_state_dicts=False)
-        return self
+        pass
 
 
 class LassoNetRegressorCV(BaseLassoNetCV, LassoNetRegressor):
